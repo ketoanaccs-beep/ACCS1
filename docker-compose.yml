@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: accwork_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: accwork_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${PGPASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - accwork_pgdata:/var/lib/postgresql/data
+      - ./database/01_schema_postgresql.sql:/docker-entrypoint-initdb.d/01_schema_postgresql.sql:ro
+      - ./database/02_seed_sample_data.sql:/docker-entrypoint-initdb.d/02_seed_sample_data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d accwork_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  accwork_pgdata:

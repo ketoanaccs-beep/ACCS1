@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "Account": {
+      "title": "Account",
+      "description": "In-app account credentials for admin and sub-accounts with role-based access control.",
+      "type": "object",
+      "properties": {
+        "username": { "type": "string", "maxLength": 64 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "shortName": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["ADMIN", "FULL_ACCESS", "ADD_ONLY", "READ_ONLY"] },
+        "passwordHash": { "type": "string", "maxLength": 128 },
+        "salt": { "type": "string", "maxLength": 64 },
+        "isSystemAdmin": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["username", "displayName", "shortName", "title", "department", "role", "passwordHash", "salt", "isSystemAdmin", "active", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Private authenticated user profile with RBAC role and PII isolation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["ADMIN", "FULL_ACCESS", "ADD_ONLY", "READ_ONLY"] },
+        "staffId": { "type": "string", "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "staffId", "active", "createdAt", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Admin-managed role assignment record keyed by sanitized email for secure staff onboarding.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["ADMIN", "FULL_ACCESS", "ADD_ONLY", "READ_ONLY"] },
+        "staffId": { "type": "string", "maxLength": 128 },
+        "department": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "displayName", "role", "staffId", "department", "title", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Non-PII directory of firm accounting staff used for assignment across companies and daily tasks.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "maxLength": 120 },
+        "shortName": { "type": "string", "maxLength": 40 },
+        "title": { "type": "string", "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["ADMIN", "FULL_ACCESS", "ADD_ONLY", "READ_ONLY"] },
+        "linkedUid": { "type": "string", "maxLength": 128 },
+        "active": { "type": "boolean" },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "shortName", "title", "department", "role", "linkedUid", "active", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Master directory of client companies and business households referenced by all modules.",
+      "type": "object",
+      "properties": {
+        "orderIndex": { "type": "number" },
+        "internalCode": { "type": "string", "maxLength": 32 },
+        "name": { "type": "string", "maxLength": 200 },
+        "taxCode": { "type": "string", "maxLength": 32 },
+        "entityType": { "type": "string", "enum": ["DOANH_NGHIEP", "HO_KINH_DOANH"] },
+        "businessType": { "type": "string", "maxLength": 160 },
+        "filingFrequency": { "type": "string", "enum": ["THANG", "QUY"] },
+        "assignedStaffId": { "type": "string", "maxLength": 128 },
+        "assignedStaffName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["DANG_HOAT_DONG", "TAM_DUNG", "NGUNG_HOAT_DONG"] },
+        "hasLoan": { "type": "boolean" },
+        "loanDocStatus": { "type": "string", "enum": ["KHONG_VAY", "DU_HO_SO", "THIEU_HO_SO"] },
+        "loanNote": { "type": "string", "maxLength": 500 },
+        "debtReconciliationSent": { "type": "boolean" },
+        "debtNote": { "type": "string", "maxLength": 500 },
+        "bankReviewNote": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderIndex", "internalCode", "name", "taxCode", "entityType", "businessType", "filingFrequency", "assignedStaffId", "assignedStaffName", "status", "hasLoan", "loanDocStatus", "loanNote", "debtReconciliationSent", "debtNote", "bankReviewNote", "notes", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TaxType": {
+      "title": "TaxType",
+      "description": "Configurable tax declaration type (GTGT, 05/KK-TNCN, Tai Nguyen, TTDB, custom) and assigned companies.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "maxLength": 160 },
+        "defaultPeriodType": { "type": "string", "enum": ["THANG", "QUY", "NAM"] },
+        "applyToAll": { "type": "boolean" },
+        "companyIds": { "type": "array" },
+        "active": { "type": "boolean" },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "defaultPeriodType", "applyToAll", "companyIds", "active", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TaxFiling": {
+      "title": "TaxFiling",
+      "description": "Checklist status for a company tax declaration in a specific period (month, quarter, or year).",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 128 },
+        "taxTypeId": { "type": "string", "maxLength": 128 },
+        "year": { "type": "number" },
+        "periodType": { "type": "string", "enum": ["THANG", "QUY", "NAM"] },
+        "periodKey": { "type": "string", "maxLength": 16 },
+        "hasBangKe": { "type": "boolean" },
+        "hasToKhai": { "type": "boolean" },
+        "submittedPending": { "type": "boolean" },
+        "accepted": { "type": "boolean" },
+        "note": { "type": "string", "maxLength": 500 },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "taxTypeId", "year", "periodType", "periodKey", "hasBangKe", "hasToKhai", "submittedPending", "accepted", "note", "updatedByName", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "BankAccount": {
+      "title": "BankAccount",
+      "description": "Company bank account tracking client statement delivery and software entry by month.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 128 },
+        "bankName": { "type": "string", "maxLength": 120 },
+        "accountNumber": { "type": "string", "maxLength": 64 },
+        "isClosed": { "type": "boolean" },
+        "year": { "type": "number" },
+        "clientSentMonths": { "type": "array" },
+        "enteredMonths": { "type": "array" },
+        "monthNotes": { "type": "object" },
+        "note": { "type": "string", "maxLength": 500 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "bankName", "accountNumber", "isClosed", "year", "clientSentMonths", "enteredMonths", "monthNotes", "note", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "PortalCredential": {
+      "title": "PortalCredential",
+      "description": "Quick-access portal links and login credentials for tax, e-invoice, and accounting software.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "enum": ["THUE_DVC", "HDDT_TCT", "PHAN_MEM_KT", "HD_BAN_RA", "BHXH", "KHAC"] },
+        "portalName": { "type": "string", "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 500 },
+        "username": { "type": "string", "maxLength": 160 },
+        "password": { "type": "string", "maxLength": 200 },
+        "pinCode": { "type": "string", "maxLength": 64 },
+        "softwareVersion": { "type": "string", "maxLength": 80 },
+        "dataFileName": { "type": "string", "maxLength": 200 },
+        "contactInfo": { "type": "string", "maxLength": 200 },
+        "note": { "type": "string", "maxLength": 500 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "category", "portalName", "url", "username", "password", "pinCode", "softwareVersion", "dataFileName", "contactInfo", "note", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DataEntry": {
+      "title": "DataEntry",
+      "description": "Monthly invoice data entry progress (CM, KM, MTT, Dau Ra) per company and fiscal year.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 128 },
+        "year": { "type": "number" },
+        "softwareMode": { "type": "string", "maxLength": 64 },
+        "assignedStaffName": { "type": "string", "maxLength": 160 },
+        "lastCompletedMonth": { "type": "number" },
+        "months": { "type": "object" },
+        "generalNote": { "type": "string", "maxLength": 500 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "year", "softwareMode", "assignedStaffName", "lastCompletedMonth", "months", "generalNote", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "DailyTask": {
+      "title": "DailyTask",
+      "description": "Daily task assignment by company and employee with due dates, statuses, and notes.",
+      "type": "object",
+      "properties": {
+        "requestDate": { "type": "string", "maxLength": 16 },
+        "dueDate": { "type": "string", "maxLength": 16 },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["GIAO_VIEC", "DA_NHAN", "CHO_KET_QUA", "DA_HOAN_THANH"] },
+        "priority": { "type": "string", "enum": ["THAP", "TRUNG_BINH", "CAO", "KHAN_CAP"] },
+        "assignedToStaffId": { "type": "string", "maxLength": 128 },
+        "assignedToUid": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 120 },
+        "assignedByUid": { "type": "string", "maxLength": 128 },
+        "assignedByName": { "type": "string", "maxLength": 120 },
+        "assigneeNote": { "type": "string", "maxLength": 1500 },
+        "attentionNote": { "type": "string", "maxLength": 1500 },
+        "attachmentCount": { "type": "number" },
+        "completedAt": { "type": "string", "maxLength": 32 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestDate", "dueDate", "companyId", "companyName", "title", "description", "status", "priority", "assignedToStaffId", "assignedToUid", "assignedToName", "assignedByUid", "assignedByName", "assigneeNote", "attentionNote", "attachmentCount", "completedAt", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    },
+    "TaskAttachment": {
+      "title": "TaskAttachment",
+      "description": "Compressed screenshot or document image attached to a daily task.",
+      "type": "object",
+      "properties": {
+        "taskId": { "type": "string", "maxLength": 128 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "mimeType": { "type": "string", "maxLength": 64 },
+        "dataUrl": { "type": "string", "maxLength": 450000 },
+        "uploadedByUid": { "type": "string", "maxLength": 128 },
+        "uploadedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["taskId", "fileName", "mimeType", "dataUrl", "uploadedByUid", "uploadedByName", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Append-only audit trail recording all operational actions across modules.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 120 },
+        "module": { "type": "string", "enum": ["CONG_TY", "KE_KHAI", "NGAN_HANG", "TRANG_TRUY_CAP", "NHAP_LIEU", "CONG_VIEC", "PHAN_QUYEN", "HE_THONG"] },
+        "action": { "type": "string", "enum": ["THEM", "SUA", "XOA", "TRANG_THAI", "TRICH_XUAT"] },
+        "companyId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 200 },
+        "summary": { "type": "string", "maxLength": 600 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "module", "action", "companyId", "companyName", "summary", "workspaceId", "createdAt"]
+    },
+    "AgencyContact": {
+      "title": "AgencyContact",
+      "description": "External officer or support guide (tax officer, social insurance officer, e-invoice/bank support) with phone, Zalo name, and Zalo screenshot.",
+      "type": "object",
+      "properties": {
+        "companyId": { "type": "string", "maxLength": 128 },
+        "department": { "type": "string", "enum": ["CAN_BO_THUE", "CAN_BO_BHXH", "HO_TRO_HDDT", "CAN_BO_NGAN_HANG", "HO_TRO_PM", "KHAC"] },
+        "roleLabel": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "zaloName": { "type": "string", "maxLength": 120 },
+        "zaloImageDataUrl": { "type": "string", "maxLength": 450000 },
+        "note": { "type": "string", "maxLength": 500 },
+        "workspaceId": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["companyId", "department", "roleLabel", "fullName", "phone", "zaloName", "zaloImageDataUrl", "note", "workspaceId", "createdBy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/Account" },
+      "description": "In-app system accounts and credentials for workspace staff."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Private authenticated user profiles with RBAC roles."
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Admin-managed role invitations matched by verified email."
+    },
+    "/staff/{staffId}": {
+      "schema": { "$ref": "#/entities/Staff" },
+      "description": "Non-PII staff roster for firm assignments."
+    },
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Master directory of companies and business households."
+    },
+    "/taxTypes/{taxTypeId}": {
+      "schema": { "$ref": "#/entities/TaxType" },
+      "description": "Configurable tax declaration types and company assignments."
+    },
+    "/taxFilings/{filingId}": {
+      "schema": { "$ref": "#/entities/TaxFiling" },
+      "description": "Per-period tax filing checklist records."
+    },
+    "/bankAccounts/{bankAccountId}": {
+      "schema": { "$ref": "#/entities/BankAccount" },
+      "description": "Company bank accounts with T1-T12 statement and entry tracking."
+    },
+    "/portalCredentials/{credentialId}": {
+      "schema": { "$ref": "#/entities/PortalCredential" },
+      "description": "Company tax, e-invoice, and accounting software access credentials."
+    },
+    "/dataEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/DataEntry" },
+      "description": "Monthly invoice data entry progress per company."
+    },
+    "/dailyTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/DailyTask" },
+      "description": "Daily tasks assigned by company and staff member."
+    },
+    "/dailyTasks/{taskId}/attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/TaskAttachment" },
+      "description": "Compressed screenshot attachments for daily tasks."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Immutable operational audit logs."
+    },
+    "/agencyContacts/{contactId}": {
+      "schema": { "$ref": "#/entities/AgencyContact" },
+      "description": "Tax, social insurance, e-invoice, and bank officers/guides per company with Zalo screenshots."
+    }
+  }
+}

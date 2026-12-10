@@ -1,0 +1,583 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // GLOBAL PRIMITIVES & IDENTITY HELPERS
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRole(role) {
+      return role is string && role in ['ADMIN', 'FULL_ACCESS', 'ADD_ONLY', 'READ_ONLY'];
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isOptStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function companyExists(companyId) {
+      return isValidId(companyId) && exists(/databases/$(database)/documents/companies/$(companyId));
+    }
+
+    // =========================================================================
+    // VALIDATION BLUEPRINTS
+    // =========================================================================
+
+    function isValidAccount(data) {
+      return data.keys().hasAll([
+          'username', 'displayName', 'shortName', 'title', 'department', 'role',
+          'passwordHash', 'salt', 'isSystemAdmin', 'active', 'workspaceId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'username', 'displayName', 'shortName', 'title', 'department', 'role',
+          'passwordHash', 'salt', 'isSystemAdmin', 'active', 'workspaceId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyStr(data.username, 64)
+        && isNonEmptyStr(data.displayName, 120)
+        && isNonEmptyStr(data.shortName, 40)
+        && isOptStr(data.title, 80)
+        && isOptStr(data.department, 80)
+        && isValidRole(data.role)
+        && isNonEmptyStr(data.passwordHash, 128)
+        && isNonEmptyStr(data.salt, 64)
+        && data.isSystemAdmin is bool
+        && data.active is bool
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['displayName', 'shortName', 'title', 'department', 'role', 'linkedUid', 'active', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['displayName', 'shortName', 'title', 'department', 'role', 'linkedUid', 'active', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'])
+        && isNonEmptyStr(data.displayName, 120)
+        && isNonEmptyStr(data.shortName, 40)
+        && isOptStr(data.title, 80)
+        && isOptStr(data.department, 80)
+        && isValidRole(data.role)
+        && isOptStr(data.linkedUid, 128)
+        && data.active is bool
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll([
+          'orderIndex', 'internalCode', 'name', 'taxCode', 'entityType', 'businessType',
+          'filingFrequency', 'assignedStaffId', 'assignedStaffName', 'status',
+          'hasLoan', 'loanDocStatus', 'loanNote', 'debtReconciliationSent', 'debtNote',
+          'bankReviewNote', 'notes', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderIndex', 'internalCode', 'name', 'taxCode', 'entityType', 'businessType',
+          'filingFrequency', 'assignedStaffId', 'assignedStaffName', 'status',
+          'hasLoan', 'loanDocStatus', 'loanNote', 'debtReconciliationSent', 'debtNote',
+          'bankReviewNote', 'notes', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 99999
+        && isNonEmptyStr(data.internalCode, 32)
+        && isNonEmptyStr(data.name, 200)
+        && isOptStr(data.taxCode, 32)
+        && data.entityType in ['DOANH_NGHIEP', 'HO_KINH_DOANH']
+        && isOptStr(data.businessType, 160)
+        && data.filingFrequency in ['THANG', 'QUY']
+        && isOptStr(data.assignedStaffId, 128)
+        && isOptStr(data.assignedStaffName, 120)
+        && data.status in ['DANG_HOAT_DONG', 'TAM_DUNG', 'NGUNG_HOAT_DONG']
+        && data.hasLoan is bool
+        && data.loanDocStatus in ['KHONG_VAY', 'DU_HO_SO', 'THIEU_HO_SO']
+        && isOptStr(data.loanNote, 500)
+        && data.debtReconciliationSent is bool
+        && isOptStr(data.debtNote, 500)
+        && isOptStr(data.bankReviewNote, 500)
+        && isOptStr(data.notes, 1000)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaxType(data) {
+      return data.keys().hasAll([
+          'code', 'name', 'defaultPeriodType', 'applyToAll', 'companyIds',
+          'active', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'name', 'defaultPeriodType', 'applyToAll', 'companyIds',
+          'active', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyStr(data.code, 40)
+        && isNonEmptyStr(data.name, 160)
+        && data.defaultPeriodType in ['THANG', 'QUY', 'NAM']
+        && data.applyToAll is bool
+        && data.companyIds is list && data.companyIds.size() <= 200
+        && (data.companyIds.size() == 0 || data.companyIds[0] is string)
+        && data.active is bool
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaxFiling(data) {
+      return data.keys().hasAll([
+          'companyId', 'taxTypeId', 'year', 'periodType', 'periodKey',
+          'hasBangKe', 'hasToKhai', 'submittedPending', 'accepted', 'note',
+          'updatedByName', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'taxTypeId', 'year', 'periodType', 'periodKey',
+          'hasBangKe', 'hasToKhai', 'submittedPending', 'accepted', 'note',
+          'updatedByName', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.companyId)
+        && isValidId(data.taxTypeId)
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && data.periodType in ['THANG', 'QUY', 'NAM']
+        && isNonEmptyStr(data.periodKey, 16)
+        && data.hasBangKe is bool
+        && data.hasToKhai is bool
+        && data.submittedPending is bool
+        && data.accepted is bool
+        && isOptStr(data.note, 500)
+        && isOptStr(data.updatedByName, 120)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBankAccount(data) {
+      return data.keys().hasAll([
+          'companyId', 'bankName', 'accountNumber', 'isClosed', 'year',
+          'clientSentMonths', 'enteredMonths', 'monthNotes', 'note',
+          'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'bankName', 'accountNumber', 'isClosed', 'year',
+          'clientSentMonths', 'enteredMonths', 'monthNotes', 'note',
+          'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.companyId)
+        && isNonEmptyStr(data.bankName, 120)
+        && isOptStr(data.accountNumber, 64)
+        && data.isClosed is bool
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && data.clientSentMonths is list && data.clientSentMonths.size() <= 12
+        && (data.clientSentMonths.size() == 0 || data.clientSentMonths[0] is string)
+        && data.enteredMonths is list && data.enteredMonths.size() <= 12
+        && (data.enteredMonths.size() == 0 || data.enteredMonths[0] is string)
+        && data.monthNotes is map && data.monthNotes.size() <= 12
+        && isOptStr(data.note, 500)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPortalCredential(data) {
+      return data.keys().hasAll([
+          'companyId', 'category', 'portalName', 'url', 'username', 'password',
+          'pinCode', 'softwareVersion', 'dataFileName', 'contactInfo', 'note',
+          'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'category', 'portalName', 'url', 'username', 'password',
+          'pinCode', 'softwareVersion', 'dataFileName', 'contactInfo', 'note',
+          'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.companyId)
+        && data.category in ['THUE_DVC', 'HDDT_TCT', 'PHAN_MEM_KT', 'HD_BAN_RA', 'BHXH', 'KHAC']
+        && isNonEmptyStr(data.portalName, 160)
+        && isOptStr(data.url, 500)
+        && isOptStr(data.username, 160)
+        && isOptStr(data.password, 200)
+        && isOptStr(data.pinCode, 64)
+        && isOptStr(data.softwareVersion, 80)
+        && isOptStr(data.dataFileName, 200)
+        && isOptStr(data.contactInfo, 200)
+        && isOptStr(data.note, 500)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDataEntry(data) {
+      return data.keys().hasAll([
+          'companyId', 'year', 'softwareMode', 'assignedStaffName',
+          'lastCompletedMonth', 'months', 'generalNote',
+          'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'year', 'softwareMode', 'assignedStaffName',
+          'lastCompletedMonth', 'months', 'generalNote',
+          'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.companyId)
+        && data.year is number && data.year >= 2020 && data.year <= 2100
+        && isOptStr(data.softwareMode, 64)
+        && isOptStr(data.assignedStaffName, 160)
+        && data.lastCompletedMonth is number && data.lastCompletedMonth >= 0 && data.lastCompletedMonth <= 12
+        && data.months is map && data.months.size() <= 12
+        && isOptStr(data.generalNote, 500)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyTask(data) {
+      return data.keys().hasAll([
+          'requestDate', 'dueDate', 'companyId', 'companyName', 'title', 'description',
+          'status', 'priority', 'assignedToStaffId', 'assignedToUid', 'assignedToName',
+          'assignedByUid', 'assignedByName', 'assigneeNote', 'attentionNote',
+          'attachmentCount', 'completedAt', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'requestDate', 'dueDate', 'companyId', 'companyName', 'title', 'description',
+          'status', 'priority', 'assignedToStaffId', 'assignedToUid', 'assignedToName',
+          'assignedByUid', 'assignedByName', 'assigneeNote', 'attentionNote',
+          'attachmentCount', 'completedAt', 'workspaceId', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyStr(data.requestDate, 16)
+        && isOptStr(data.dueDate, 16)
+        && isValidId(data.companyId)
+        && isNonEmptyStr(data.companyName, 200)
+        && isNonEmptyStr(data.title, 300)
+        && isOptStr(data.description, 2000)
+        && data.status in ['GIAO_VIEC', 'DA_NHAN', 'CHO_KET_QUA', 'DA_HOAN_THANH']
+        && data.priority in ['THAP', 'TRUNG_BINH', 'CAO', 'KHAN_CAP']
+        && isOptStr(data.assignedToStaffId, 128)
+        && isOptStr(data.assignedToUid, 128)
+        && isOptStr(data.assignedToName, 120)
+        && isValidId(data.assignedByUid)
+        && isNonEmptyStr(data.assignedByName, 120)
+        && isOptStr(data.assigneeNote, 1500)
+        && isOptStr(data.attentionNote, 1500)
+        && data.attachmentCount is number && data.attachmentCount >= 0 && data.attachmentCount <= 10
+        && isOptStr(data.completedAt, 32)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTaskAttachment(data, taskId) {
+      return data.keys().hasAll(['taskId', 'fileName', 'mimeType', 'dataUrl', 'uploadedByUid', 'uploadedByName', 'createdAt'])
+        && data.keys().hasOnly(['taskId', 'fileName', 'mimeType', 'dataUrl', 'uploadedByUid', 'uploadedByName', 'createdAt'])
+        && data.taskId == taskId
+        && isValidId(data.taskId)
+        && isNonEmptyStr(data.fileName, 200)
+        && isNonEmptyStr(data.mimeType, 64)
+        && isNonEmptyStr(data.dataUrl, 450000)
+        && isValidId(data.uploadedByUid)
+        && isNonEmptyStr(data.uploadedByName, 120)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'module', 'action', 'companyId', 'companyName', 'summary', 'workspaceId', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorName', 'module', 'action', 'companyId', 'companyName', 'summary', 'workspaceId', 'createdAt'])
+        && isValidId(data.actorUid)
+        && isNonEmptyStr(data.actorName, 120)
+        && data.module in ['CONG_TY', 'KE_KHAI', 'NGAN_HANG', 'TRANG_TRUY_CAP', 'NHAP_LIEU', 'CONG_VIEC', 'PHAN_QUYEN', 'HE_THONG']
+        && data.action in ['THEM', 'SUA', 'XOA', 'TRANG_THAI', 'TRICH_XUAT']
+        && isOptStr(data.companyId, 128)
+        && isOptStr(data.companyName, 200)
+        && isNonEmptyStr(data.summary, 600)
+        && data.workspaceId == 'main'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAgencyContact(data) {
+      return data.keys().hasAll([
+          'companyId', 'department', 'roleLabel', 'fullName', 'phone',
+          'zaloName', 'zaloImageDataUrl', 'note', 'workspaceId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'companyId', 'department', 'roleLabel', 'fullName', 'phone',
+          'zaloName', 'zaloImageDataUrl', 'note', 'workspaceId',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.companyId)
+        && data.department in ['CAN_BO_THUE', 'CAN_BO_BHXH', 'HO_TRO_HDDT', 'CAN_BO_NGAN_HANG', 'HO_TRO_PM', 'KHAC']
+        && isOptStr(data.roleLabel, 120)
+        && isNonEmptyStr(data.fullName, 120)
+        && isOptStr(data.phone, 40)
+        && isOptStr(data.zaloName, 120)
+        && isOptStr(data.zaloImageDataUrl, 450000)
+        && isOptStr(data.note, 500)
+        && data.workspaceId == 'main'
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // COLLECTION RULES
+    // =========================================================================
+
+    // 1. App Accounts (In-Project Credentials for Admin & Sub-accounts)
+    match /accounts/{accountId} {
+      allow get: if isValidId(accountId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(accountId)
+        && isValidAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(accountId)
+        && isValidAccount(incoming())
+        && incoming().username == existing().username
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'shortName', 'title', 'department', 'role',
+          'passwordHash', 'salt', 'isSystemAdmin', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(accountId) && !existing().isSystemAdmin;
+    }
+
+    // 2. Staff Directory (Accounting Roster)
+    match /staff/{staffId} {
+      allow get: if isValidId(staffId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(staffId)
+        && isValidStaff(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(staffId)
+        && isValidStaff(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'shortName', 'title', 'department', 'role', 'linkedUid', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(staffId);
+    }
+
+    // 3. Master Companies & Business Households
+    match /companies/{companyId} {
+      allow get: if isValidId(companyId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(companyId)
+        && isValidCompany(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(companyId)
+        && isValidCompany(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'orderIndex', 'internalCode', 'name', 'taxCode', 'entityType', 'businessType',
+          'filingFrequency', 'assignedStaffId', 'assignedStaffName', 'status',
+          'hasLoan', 'loanDocStatus', 'loanNote', 'debtReconciliationSent', 'debtNote',
+          'bankReviewNote', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(companyId);
+    }
+
+    // 4. Configurable Tax Declaration Types
+    match /taxTypes/{taxTypeId} {
+      allow get: if isValidId(taxTypeId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(taxTypeId)
+        && isValidTaxType(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(taxTypeId)
+        && isValidTaxType(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'name', 'defaultPeriodType', 'applyToAll', 'companyIds', 'active', 'updatedAt'
+        ]);
+      allow delete: if isValidId(taxTypeId);
+    }
+
+    // 5. Tax Filings Checklist
+    match /taxFilings/{filingId} {
+      allow get: if isValidId(filingId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(filingId)
+        && isValidTaxFiling(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && companyExists(incoming().companyId);
+      allow update: if isValidId(filingId)
+        && isValidTaxFiling(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().taxTypeId == existing().taxTypeId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'hasBangKe', 'hasToKhai', 'submittedPending', 'accepted', 'note', 'updatedByName', 'updatedAt'
+        ]);
+      allow delete: if isValidId(filingId);
+    }
+
+    // 6. Bank Accounts Tracking
+    match /bankAccounts/{bankAccountId} {
+      allow get: if isValidId(bankAccountId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(bankAccountId)
+        && isValidBankAccount(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && companyExists(incoming().companyId);
+      allow update: if isValidId(bankAccountId)
+        && isValidBankAccount(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'bankName', 'accountNumber', 'isClosed', 'year',
+          'clientSentMonths', 'enteredMonths', 'monthNotes', 'note', 'updatedAt'
+        ]);
+      allow delete: if isValidId(bankAccountId);
+    }
+
+    // 7. Portal Credentials & Quick Access Links
+    match /portalCredentials/{credentialId} {
+      allow get: if isValidId(credentialId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(credentialId)
+        && isValidPortalCredential(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && companyExists(incoming().companyId);
+      allow update: if isValidId(credentialId)
+        && isValidPortalCredential(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'portalName', 'url', 'username', 'password',
+          'pinCode', 'softwareVersion', 'dataFileName', 'contactInfo', 'note', 'updatedAt'
+        ]);
+      allow delete: if isValidId(credentialId);
+    }
+
+    // 8. Monthly Data Entry Progress
+    match /dataEntries/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(entryId)
+        && isValidDataEntry(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && companyExists(incoming().companyId);
+      allow update: if isValidId(entryId)
+        && isValidDataEntry(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().year == existing().year
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'softwareMode', 'assignedStaffName', 'lastCompletedMonth', 'months', 'generalNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(entryId);
+    }
+
+    // 9. Daily Tasks & Attachments
+    match /dailyTasks/{taskId} {
+      allow get: if isValidId(taskId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(taskId)
+        && isValidDailyTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && companyExists(incoming().companyId);
+      allow update: if isValidId(taskId)
+        && isValidDailyTask(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().assignedByUid == existing().assignedByUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'requestDate', 'dueDate', 'companyId', 'companyName', 'title', 'description',
+          'status', 'priority', 'assignedToStaffId', 'assignedToUid', 'assignedToName',
+          'assigneeNote', 'attentionNote', 'attachmentCount', 'completedAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(taskId);
+
+      match /attachments/{attachmentId} {
+        allow get: if isValidId(taskId) && isValidId(attachmentId)
+          && exists(/databases/$(database)/documents/dailyTasks/$(taskId));
+        allow list: if isValidId(taskId) && resource.data.taskId == taskId;
+        allow create: if isValidId(taskId) && isValidId(attachmentId)
+          && isValidTaskAttachment(incoming(), taskId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/dailyTasks/$(taskId));
+        allow update: if false;
+        allow delete: if isValidId(taskId) && isValidId(attachmentId)
+          && exists(/databases/$(database)/documents/dailyTasks/$(taskId));
+      }
+    }
+
+    // 10. Immutable Activity Logs
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // 11. Agency Contacts (Tax / BHXH / E-Invoice / Bank Officers & Guides)
+    match /agencyContacts/{contactId} {
+      allow get: if isValidId(contactId);
+      allow list: if resource.data.workspaceId == 'main';
+      allow create: if isValidId(contactId)
+        && isValidAgencyContact(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && companyExists(incoming().companyId);
+      allow update: if isValidId(contactId)
+        && isValidAgencyContact(incoming())
+        && incoming().companyId == existing().companyId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'department', 'roleLabel', 'fullName', 'phone',
+          'zaloName', 'zaloImageDataUrl', 'note', 'updatedAt'
+        ]);
+      allow delete: if isValidId(contactId);
+    }
+  }
+}

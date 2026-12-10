@@ -1,0 +1,8 @@
+{
+  "name": "AccWork — Quản Lý Công Việc Kế Toán",
+  "description": "Hệ thống tổng hợp quản lý công ty/hộ kinh doanh, kê khai thuế, theo dõi ngân hàng, tài khoản truy cập, tiến độ nhập liệu, giao việc hằng ngày và phân quyền nhân viên.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
